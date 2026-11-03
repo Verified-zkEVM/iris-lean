@@ -2240,7 +2240,7 @@ private lemma exists_shrink_null_split [DecidableEq I]
 
 /- 🤖: The statement of SURE-AND-STAR below, which asks only for `P` to be
 permission-absorbing on the *variables of `E`* at index `i`, is **false** in this model; see
-`not_Sure_And_Star` for a counterexample and `Sure_And_Star_of_pabs_index` for the repaired
+`not_Sure_And_Star` for a counterexample and `Sure_And_Star` for the repaired
 rule.
 
 The reason is that the σ-algebra carried by a resource is arbitrary here, while the
@@ -2252,12 +2252,13 @@ left over by `P` is only available on the variables `P` is permission-absorbing 
 σ-algebra may well depend on variables outside `pvar E`, in which case the only space left
 for `⌈E⟨i⟩⌉` is trivial and the sure assertion fails on it.
 
+Formalisation of SURE-AND-STAR before the change described above:
 theorem Sure_And_Star [DecidableEq I] {i : I} {A : Type*}
   {P : bProp I Var Val}
   {E : (Var → Val) → Prop} :
   pabs P (fun e ↦ e.1 = i ∧ e.2 ∈ pvar E) →
   ⌈E⟨i⟩⌉ ∧ P ⊢ ⌈E⟨i⟩⌉ ∗ P := by
-    sorry -- TODO: Rule SURE-AND-STAR proof
+    sorry
 -/
 
 omit [Countable Val] in
@@ -2266,7 +2267,7 @@ omit [Countable Val] in
 
 The rule as stated in the paper only asks for `P` to be permission-absorbing on the variables
 of `E`; that version is false in this model (see the comment above). -/
-theorem Sure_And_Star_of_pabs_index [DecidableEq I] {i : I} -- TODO: Review AI-changed spec
+theorem Sure_And_Star [DecidableEq I] {i : I} -- TODO: Review AI-changed spec
     {P : bProp I Var Val} {E : (Var → Val) → Prop} :
     pabs P (fun e ↦ e.1 = i) →
     ⌈E⟨i⟩⌉ ∧ P ⊢ ⌈E⟨i⟩⌉ ∗ P := by
@@ -3295,20 +3296,6 @@ theorem C_Unassoc {A B : Type*} {μ : PMF A} {κ : A → PMF B} {K : B → bProp
 
 -- ### C-AND
 
-/- 🤖: The original statement of C-AND is kept below, commented out.  It asks only for
-`idx (K₁ v) ∩ idx (K₂ v) = ∅` for each *individual* `v`, which is not enough to run the
-argument of the Bluebell paper: the witness for the conclusion has to combine the two
-conditioning witnesses index by index, and the σ-algebras and permissions of the combined
-witness cannot depend on `v` (only its kernel can).  So the splitting of the index set has to
-be uniform in `v`, which is what the repaired statements `C_And` and `C_And_of_irrelevant`
-below assume.
-
-theorem C_And {A : Type*} {μ : PMF A} {K₁ K₂ : A → bProp I Var Val} :
-  (∀ v, idx (K₁ v) ∩ idx (K₂ v) = ∅) →
-  𝒞⟨μ⟩ v; (K₁ v) ∧ 𝒞⟨μ⟩ v; K₂ v ⊢ 𝒞⟨μ⟩ v; ((K₁ v) ∧ (K₂ v)) := by
-    sorry -- TODO: Rule C-AND proof (spec not yet reviewed)
--/
-
 -- #### C-AND: Helper lemmas
 
 omit [Finite Var] [Countable Val] in
@@ -3403,7 +3390,7 @@ indices in `J` and `K₂ v` only on the indices outside `J`, uniformly in `v`, t
 conditionings on the same distribution can be merged. -/
 theorem C_And_of_irrelevant {A : Type*} {μ : PMF A} {K₁ K₂ : A → bProp I Var Val} (J : Set I)
     (h₁ : ∀ v, irrelevant {i | i ∉ J} (K₁ v)) (h₂ : ∀ v, irrelevant J (K₂ v)) :
-    𝒞⟨μ⟩ v; (K₁ v) ∧ 𝒞⟨μ⟩ v; K₂ v ⊢ 𝒞⟨μ⟩ v; ((K₁ v) ∧ (K₂ v)) := by -- TODO: Review AI-changed spec
+    𝒞⟨μ⟩ v; (K₁ v) ∧ 𝒞⟨μ⟩ v; K₂ v ⊢ 𝒞⟨μ⟩ v; ((K₁ v) ∧ (K₂ v)) := by
   intro r _ hr
   obtain ⟨hc₁, hc₂⟩ := hr
   obtain ⟨m₁, κ₁, hown₁, hbind₁, hK₁⟩ := jointConditioning_elim hc₁
@@ -3431,15 +3418,10 @@ theorem C_And_of_irrelevant {A : Type*} {μ : PMF A} {K₁ K₂ : A → bProp I 
     · intro i hi
       rw [KernelFiber.point_ker, hfout i hi, CompatibleKernel.fiber_point]
 
-/-- 🤖: C-AND, repaired: two conditionings on the same distribution can be merged as soon as
-the relevant indices of the two conditioned assertions are disjoint, uniformly in the two
-conditioning values.  Compared with the original statement, the disjointness hypothesis is
-required to hold for any *pair* of values `v`, `w`, which is what makes the splitting of the
-index set independent of the conditioning value; see the comment above. -/
 theorem C_And [Inhabited Var] [Finite I] {A : Type*} {μ : PMF A}
     {K₁ K₂ : A → bProp I Var Val} :
     (∀ v w, idx (K₁ v) ∩ idx (K₂ w) = ∅) →
-    𝒞⟨μ⟩ v; (K₁ v) ∧ 𝒞⟨μ⟩ v; K₂ v ⊢ 𝒞⟨μ⟩ v; ((K₁ v) ∧ (K₂ v)) := by
+    𝒞⟨μ⟩ v; (K₁ v) ∧ 𝒞⟨μ⟩ v; K₂ v ⊢ 𝒞⟨μ⟩ v; ((K₁ v) ∧ (K₂ v)) := by -- TODO: Review AI-changed spec
   intro hdisj
   refine C_And_of_irrelevant (⋃ v, idx (K₁ v)) (fun v => ?_) (fun v => ?_)
   · exact irrelevant_mono (fun i hi hi' => hi (Set.mem_iUnion.2 ⟨v, hi'⟩))
@@ -3593,223 +3575,109 @@ theorem C_Transf {A B : Type*}
 
 -- ### SURE-STR-CONVEX
 
-/- 🤖: The statement of SURE-STR-CONVEX below could not be proved in this model without a
-side-condition on `K`; the repaired rule, which asks `K` to be permission-absorbing at the
-index of the sure assertion, is `Sure_Str_Convex_of_pabs`, stated after the SURE-CONVEX
-section (it reuses the SURE-CONVEX helper `bind_event_null`).  The following argument
-is made formal by the counterexample `not_Sure_Str_Convex` proved just below, so the rule as
-stated is false in this model.
+-- #### SURE-STR-CONVEX: Helper lemma
 
-The hypothesis provides, for *each* `v` in the support of `μ`, a splitting of the conditioned
-resource into a part satisfying `K v` and a part satisfying the sure assertion, whereas the
-conclusion needs a *single* splitting, uniform in `v`.  As in SURE-AND-STAR, the sure
-assertion can only be satisfied by a resource carrying a strictly positive permission on the
-variables its σ-algebra depends on, so the uniform split has to leave a fixed amount of
-permission to the sure assertion.  If the permission that `K v` claims tends to the full
-permission as `v` ranges over an infinite support (say `K v` claims `1 - 1/(v+2)` of some
-variable the σ-algebra depends on), every individual `v` still leaves the sure assertion a
-positive permission, but no positive amount is left by all of them simultaneously.
+omit [Finite Var] [Countable Val] [DecidableEq Var] [Inhabited Val] in
+/-- 🤖: If an event-complement `{s | ¬ E s}` is null under every kernel in the support of a
+PMF, then it is null under the `bind`. Handles the fact that `{s | ¬ E s}` need not be
+measurable by passing to a countable intersection of measurable null supersets. -/
+private lemma bind_event_null {A : Type*}
+    {ms : MeasurableSpace (Var → Val)}
+    (μ : PMF A) (κ : A → @Measure (Var → Val) ms)
+    (E : (Var → Val) → Prop)
+    (h : ∀ a : μ.support, (κ a) {s | ¬ E s} = 0) :
+    (@Measure.bind A (Var → Val) ⊤ ms (@PMF.toMeasure A ⊤ μ) κ) {s | ¬ E s} = 0 := by
+  -- 🤖: Let $N$ be the intersection of $N_v$ for all $v \in \text{supp}(\mu)$.
+  obtain ⟨N, hN_meas, hN_sub, hN_zero⟩ : ∃ N : Set (Var → Val), MeasurableSet N ∧ {s | ¬E s} ⊆ N ∧ ∀ v : μ.support, (κ v) N = 0 := by
+    revert h;
+    intro h
+    have h_countable_support : Countable μ.support := by
+      exact μ.support_countable.to_subtype;
+    have hN : ∀ v : μ.support, ∃ N_v : Set (Var → Val), MeasurableSet N_v ∧ {s | ¬E s} ⊆ N_v ∧ (κ v) N_v = 0 := by
+      intro v;
+      have := MeasureTheory.exists_measurable_superset_of_null ( h v ) ; aesop;
+    choose N hN_meas hN_sub hN_zero using hN;
+    refine' ⟨ ⋂ v : μ.support, N v, MeasurableSet.iInter hN_meas, _, _ ⟩ <;> simp_all +decide [ Set.subset_def ];
+    exact fun a ha => MeasureTheory.measure_mono_null ( Set.iInter_subset_of_subset a ( Set.iInter_subset _ ha ) ) ( hN_zero a ha );
+  refine MeasureTheory.measure_mono_null hN_sub ?_
+  rw [MeasureTheory.Measure.bind_apply hN_meas measurable_from_top.aemeasurable]
+  rw [MeasureTheory.lintegral_eq_zero_iff (by fun_prop)]
+  letI : MeasurableSpace A := ⊤
+  have hgoal : ∀ᵐ a ∂(@PMF.toMeasure A ⊤ μ), (κ a) N = 0 := by
+    rw [MeasureTheory.ae_iff,
+      PMF.toMeasure_apply_eq_zero_iff _ MeasurableSpace.measurableSet_top,
+      Set.disjoint_left]
+    intro a ha
+    simp only [Set.mem_setOf_eq, not_not]
+    exact hN_zero ⟨a, ha⟩
+  exact hgoal
 
-theorem Sure_Str_Convex {A : Type*} {μ : PMF A}
-  {K : A → bProp I Var Val} {i : I} {E : (Var → Val) → Prop} :
-    𝒞⟨μ⟩ v; (K v ∗ ⌈E⟨i⟩⌉) ⊢ ⌈E⟨i⟩⌉ ∗ 𝒞⟨μ⟩ v; K (v) := by
-      sorry -- TODO: Rule SURE-STR-CONVEX proof
--/
+-- #### SURE-STR-CONVEX: Spec & Proof
 
-section SureStrConvexCounterexample
+theorem Sure_Str_Convex [DecidableEq I] {A : Type*} {μ : PMF A}
+    {K : A → bProp I Var Val} {i : I} {E : (Var → Val) → Prop}
+    (hK : ∀ v, pabs (K v) (fun e ↦ e.1 = i)) :
+    𝒞⟨μ⟩ v; (K v ∗ ⌈E⟨i⟩⌉) ⊢ ⌈E⟨i⟩⌉ ∗ 𝒞⟨μ⟩ v; K v := by -- TODO: Review AI-changed spec
+  classical
+  intro r _ hcond
+  obtain ⟨_, ⟨m, rfl⟩, h₁⟩ := hcond
+  obtain ⟨_, ⟨κ, rfl⟩, h₂⟩ := h₁
+  obtain ⟨h_own, h_bind, h_carrier⟩ := h₂
+  -- 🤖: Both conjuncts hold of the whole conditioned resource, by upward closure.
+  have hKv : ∀ v : μ.support, (K v).carrier
+      (fun j => ⟨⟨some ⟨⟨m.ms j, κ.kernel j v⟩, κ.isProb j v⟩, m.perm j⟩, κ.isComp j v⟩) := by
+    intro v
+    obtain ⟨b₁, b₂, hle, hK₁, -⟩ := h_carrier _ ⟨v, rfl⟩
+    exact (K v).upper' (le_trans (IndexedPSpPm.le_of_mul_left I Val Var) hle) hK₁
+  have hEv : ∀ v : μ.support, (⌈E⟨i⟩⌉ : bProp I Var Val).carrier
+      (fun j => ⟨⟨some ⟨⟨m.ms j, κ.kernel j v⟩, κ.isProb j v⟩, m.perm j⟩, κ.isComp j v⟩) := by
+    intro v
+    obtain ⟨b₁, b₂, hle, -, hE⟩ := h_carrier _ ⟨v, rfl⟩
+    exact (almostSurely E i).upper' (le_trans (IndexedPSpPm.le_of_mul_right I Val Var) hle) hE
+  -- 🤖: Hence `E` holds almost surely for the mixture of the kernels.
+  have hae : ∀ᵐ s ∂(m.PSpace i).1.μ, E s := by
+    rw [MeasureTheory.ae_iff]
+    have key := bind_event_null μ (κ.kernel i) E
+      (fun v => MeasureTheory.ae_iff.mp
+        (almostSurely_ae ⟨_, jointConditioning_elem_valid m κ v⟩ (hEv v)))
+    rw [← ValidIndexedPSpPm.mu_apply_eq_PSpace m i, h_bind _ ⟨i, rfl⟩]
+    exact key
+  obtain ⟨N, hNsub, hNmeas, hN0⟩ :=
+    @MeasureTheory.exists_measurable_superset_of_null _ (m.PSpace i).1.ms (m.PSpace i).1.μ _
+      (MeasureTheory.ae_iff.mp hae)
+  obtain ⟨n, hn⟩ := exists_invPos_lt (m.perm i)
+  haveI : Fintype Var := Fintype.ofFinite Var
+  obtain ⟨B₁, hle, hB₁⟩ :=
+    exists_shrink_null_split m i hNmeas hN0 n hn Finset.univ Finset.mem_univ
+  set W : IndexedPSpPm I Var Val :=
+    withPermIrr m (Function.update m.perm i (permShrunk (m.perm i) Finset.univ n))
+      (irr_update_permShrunk m i Finset.univ n) with hW
+  have hWle : W ≤ m.val := le_trans (IndexedPSpPm.le_of_mul_right I Val Var) hle
+  have hWvalid : valid W := valid_mono hWle m.property
+  set WV : ValidIndexedPSpPm I Var Val := ⟨W, hWvalid⟩ with hWV
+  -- 🤖: The sure assertion is carried by `B₁`, the conditioning by the shrunk resource `W`.
+  refine ⟨B₁.val, W, le_trans hle h_own, almostSurely_intro B₁ ?_, ?_⟩
+  · filter_upwards [hB₁] with s hs
+    by_contra hE
+    exact hs (hNsub hE)
+  · refine ⟨_, ⟨WV, rfl⟩, _, ⟨⟨fun j a => κ.kernel j a, fun j a => κ.isProb j a, fun j a =>
+      compatiblePerm_mono le_rfl (irr_update_permShrunk m i Finset.univ n j) (κ.isComp j a)⟩,
+      rfl⟩, ?_, ?_, ?_⟩
+    · show WV.val ≤ W
+      exact le_rfl
+    · intro p hp
+      obtain ⟨j, rfl⟩ := hp
+      exact h_bind _ ⟨j, rfl⟩
+    · intro p hp
+      obtain ⟨v, rfl⟩ := hp
+      refine mem_of_components_eq (b := withPermIrr
+        ⟨_, jointConditioning_elem_valid m κ v⟩
+        (Function.update m.perm i (permShrunk (m.perm i) Finset.univ n))
+        (irr_update_permShrunk ⟨_, jointConditioning_elem_valid m κ v⟩ i Finset.univ n))
+        (fun j => rfl) (fun j => rfl) ?_
+      exact pabs_shrink_finset (hK v) (fun _ => rfl) n
+        ⟨_, jointConditioning_elem_valid m κ v⟩ (hKv v) Finset.univ
 
-/-! 🤖: ### A counterexample to SURE-STR-CONVEX
-
-The counterexample reuses the resource `cexM` of the SURE-AND-STAR counterexample: a single
-index, two Boolean variables, and the σ-algebra generated by the event "the state is constant
-`true`", which depends on both variables, while the event `cexE` of the sure assertion only
-depends on the variable `true`.
-
-The conditioning distribution is a geometric distribution on `ℕ`, so its support is all of `ℕ`,
-and the `n`-th conditioned assertion `cexK n` claims the permission `(n+1)/(n+2)` on the
-variable `false`.  Each individual fibre splits: `cexK n` takes `(n+1)/(n+2)` of that variable
-while the sure assertion keeps the remaining `1/(n+2) > 0`.  A splitting of the *conclusion*,
-however, has to be uniform in `n`, because a joint conditioning owns one fixed permission and
-only its measure varies along the fibres; such a permission would have to dominate every
-`(n+1)/(n+2)`, hence be the full permission, leaving the sure assertion with none — which
-`cex_sure_needs_perm` rules out. -/
-
-/-- 🤖: A geometric distribution on `ℕ`; the point is that its support is all of `ℕ`. -/
-private noncomputable def cexPMF : PMF ℕ :=
-  ⟨fun n => (1 / 2 : ENNReal) ^ (n + 1), by
-    have h : ∑' n : ℕ, (1 / 2 : ENNReal) ^ (n + 1) = 1 := by
-      rw [show (fun n : ℕ => (1 / 2 : ENNReal) ^ (n + 1))
-            = fun n : ℕ => (1 / 2 : ENNReal) * (1 / 2 : ENNReal) ^ n from
-          funext fun n => by rw [pow_succ]; ring]
-      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
-      norm_num
-      exact ENNReal.inv_mul_cancel two_ne_zero (by simp)
-    have hs : HasSum (fun n : ℕ => (1 / 2 : ENNReal) ^ (n + 1))
-        (∑' n : ℕ, (1 / 2 : ENNReal) ^ (n + 1)) := ENNReal.summable.hasSum
-    rwa [h] at hs⟩
-
-private lemma cexPMF_support (n : ℕ) : n ∈ cexPMF.support := by
-  have h : cexPMF n = (1 / 2 : ENNReal) ^ (n + 1) := rfl
-  rw [PMF.mem_support_iff, h]
-  simp
-
-/-- 🤖: The permission claimed by the `n`-th conditioned assertion. -/
-private def cexQ (n : ℕ) : ℚ≥0 := ((n : ℚ≥0) + 1) / ((n : ℚ≥0) + 2)
-
-private lemma cexQ_add (n : ℕ) : cexQ n + 1 / ((n : ℚ≥0) + 2) = 1 := by
-  rw [cexQ, ← add_div, show (n : ℚ≥0) + 1 + 1 = (n : ℚ≥0) + 2 by ring,
-    div_self (by positivity)]
-
-private lemma cexQ_cast (n : ℕ) : ((cexQ n : ℚ≥0) : ℚ) = ((n : ℚ) + 1) / ((n : ℚ) + 2) := by
-  simp [cexQ]
-
-/-- 🤖: The permissions `cexQ n` have supremum `1`, which is therefore the only permission
-dominating all of them. -/
-private lemma one_le_of_cexQ_le {p : ℚ≥0} (h : ∀ n, cexQ n ≤ p) : 1 ≤ p := by
-  by_contra hcon
-  have hlt : p < 1 := lt_of_not_ge hcon
-  have hp : (p : ℚ) < 1 := by exact_mod_cast hlt
-  have hpos : (0 : ℚ) < 1 - p := by linarith
-  obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - (p : ℚ)))
-  have hn2 : (0 : ℚ) < (n : ℚ) + 2 := by positivity
-  have hn' : (1 : ℚ) / ((n : ℚ) + 2) < 1 - p := by
-    rw [div_lt_iff₀ hn2]
-    rw [div_lt_iff₀ hpos] at hn
-    nlinarith
-  have hle : ((n : ℚ) + 1) / ((n : ℚ) + 2) ≤ (p : ℚ) := by
-    have h' : ((cexQ n : ℚ≥0) : ℚ) ≤ (p : ℚ) := by exact_mod_cast h n
-    rwa [cexQ_cast] at h'
-  rw [div_le_iff₀ hn2] at hle
-  rw [div_lt_iff₀ hn2] at hn'
-  nlinarith
-
-/-- 🤖: The `n`-th conditioned assertion: it claims the permission `cexQ n` on the variable
-`false`. -/
-private def cexK (n : ℕ) : bProp Unit Bool Bool := {
-  carrier := {r | cexQ n ≤ (r ()).1.2 false}
-  upper' := fun _ _ hxy hx => le_trans hx ((hxy ()).2 false)
-}
-
-/-- 🤖: The trivial probability space is compatible with every permission. -/
-private lemma cex_unit_compat (p : Permission Bool) :
-    PSp.compatiblePerm (some PSpace.unit : PSp CexSt) p := by
-  intro u hu s hs x _ v
-  rcases MeasurableSpace.measurableSet_bot_iff.mp hu with rfl | rfl
-  · exact absurd hs (Set.notMem_empty s)
-  · exact Set.mem_univ _
-
-/-- 🤖: A strictly positive permission is compatible with any probability space. -/
-private lemma cex_pos_compat {p : Permission Bool} (hp : ∀ x, p x ≠ 0) :
-    PSp.compatiblePerm (some cexPSpace) p := by
-  intro u _ s _ x hx v
-  exact absurd hx (hp x)
-
-private def cexPermK (n : ℕ) : Permission Bool := fun x => if x then 0 else cexQ n
-
-private def cexPermS (n : ℕ) : Permission Bool := fun x => if x then 1 else 1 / ((n : ℚ≥0) + 2)
-
-private lemma cexPermS_pos (n : ℕ) : ∀ x, cexPermS n x ≠ 0 := by
-  intro x
-  cases x
-  · show (1 : ℚ≥0) / ((n : ℚ≥0) + 2) ≠ 0
-    positivity
-  · exact one_ne_zero
-
-private lemma cexPermS_le_one (n : ℕ) : ∀ x, cexPermS n x ≤ 1 := by
-  intro x
-  cases x
-  · show (1 : ℚ≥0) / ((n : ℚ≥0) + 2) ≤ 1
-    rw [div_le_one (by positivity)]
-    calc (1 : ℚ≥0) ≤ 2 := by norm_num
-      _ ≤ (n : ℚ≥0) + 2 := le_add_self
-  · exact le_refl 1
-
-/-- 🤖: The part of a fibre claimed by `cexK n`: no information, permission `cexQ n` on the
-variable `false`. -/
-private def cexKres (n : ℕ) : IndexedPSpPm Unit Bool Bool :=
-  fun _ => ⟨⟨some PSpace.unit, cexPermK n⟩, cex_unit_compat _⟩
-
-/-- 🤖: The part of a fibre left to the sure assertion: all the information, and the remaining
-permission `1/(n+2)` on the variable `false`. -/
-private noncomputable def cexSres (n : ℕ) : IndexedPSpPm Unit Bool Bool :=
-  fun _ => ⟨⟨some cexPSpace, cexPermS n⟩, cex_pos_compat (cexPermS_pos n)⟩
-
-private lemma cex_split (n : ℕ) : cexKres n * cexSres n = cexM := by
-  funext i
-  refine Subtype.ext (Prod.ext ?_ ?_)
-  · show PSp.mul (some PSpace.unit) (some cexPSpace) = some cexPSpace
-    exact PSp.mul_idem
-  · funext x
-    show cexPermK n x + cexPermS n x = (1 : ℚ≥0)
-    cases x
-    · show cexQ n + 1 / ((n : ℚ≥0) + 2) = 1
-      exact cexQ_add n
-    · show (0 : ℚ≥0) + 1 = 1
-      exact zero_add 1
-
-/-- 🤖: Generalisation of `cex_sure`: the sure assertion holds of the resource carrying the
-full information of `cexPSpace` and any strictly positive permission. -/
-private lemma cex_sure_of_perm {p : Permission Bool} (hp : ∀ x, p x ≠ 0) (hp1 : ∀ x, p x ≤ 1) :
-    ⌈cexE⟨()⟩⌉ (fun _ => ⟨⟨some cexPSpace, p⟩, cex_pos_compat hp⟩ : IndexedPSpPm Unit Bool Bool) := by
-  set b : IndexedPSpPm Unit Bool Bool := fun _ => ⟨⟨some cexPSpace, p⟩, cex_pos_compat hp⟩ with hb
-  have hv : valid b := fun _ => ⟨Option.some_ne_none _, hp1⟩
-  refine almostSurely_intro ⟨b, hv⟩ ?_
-  rw [ValidIndexedPSpPm.PSpace_of_some ⟨b, hv⟩ () rfl, MeasureTheory.ae_iff]
-  show cexMeasure {s | ¬ cexE s} = 0
-  refine MeasureTheory.measure_mono_null (fun s hs => ?_) cexD_null
-  have hsf : s true = false := by
-    have h' : ¬ (s true = true) := hs
-    revert h'; cases s true <;> simp
-  show cexF s ∈ ({false} : Set Bool)
-  simp [cexF, hsf]
-
-private lemma cex_fibre (n : ℕ) : (iprop(cexK n ∗ ⌈cexE⟨()⟩⌉) : bProp Unit Bool Bool) cexM :=
-  ⟨cexKres n, cexSres n, le_of_eq (cex_split n), le_refl (cexQ n),
-    cex_sure_of_perm (cexPermS_pos n) (cexPermS_le_one n)⟩
-
-private noncomputable def cexVM : ValidIndexedPSpPm Unit Bool Bool := ⟨cexM, cexM_valid⟩
-
-/-- 🤖: The constant kernel: every fibre of the conditioning is the resource itself. -/
-private noncomputable def cexKer : CompatibleKernel ℕ cexVM where
-  kernel := fun i _ => cexVM.μ i
-  isProb := fun i _ => mu_isProb cexVM i
-  isComp := fun i _ => compat_of_ms cexVM i _ (mu_isProb cexVM i)
-
-private lemma cex_conditioning :
-    jointConditioning cexPMF (fun v => iprop(cexK v ∗ ⌈cexE⟨()⟩⌉)) cexM := by
-  refine jointConditioning_intro cexVM cexKer (le_refl _) (fun i => ?_) (fun v => ?_)
-  · show cexVM.μ i = Measure.bind (mα := ⊤) (mβ := cexVM.ms i) cexPMF.toMeasure
-      (fun _ => cexVM.μ i)
-    rw [Measure.bind_const]
-    simp
-  · have hpoint : cexKer.point v = cexM := val_eq_point cexVM
-    rw [hpoint]
-    exact cex_fibre v
-
-/-- 🤖: SURE-STR-CONVEX is not provable as originally stated: the fibres of a joint conditioning
-share one permission, so a sure assertion cannot be extracted from a conditioning whose
-conditioned assertions claim permissions with supremum `1`. -/
-theorem not_Sure_Str_Convex :
-    ¬ ∀ (J W U : Type) [DecidableEq W] [Inhabited U] [Finite W] [Countable U]
-        (i : J) (A : Type) (μ : PMF A) (K : A → bProp J W U) (E : (W → U) → Prop),
-        (𝒞⟨μ⟩ v; (K v ∗ ⌈E⟨i⟩⌉) ⊢ ⌈E⟨i⟩⌉ ∗ 𝒞⟨μ⟩ v; K v) := by
-  intro h
-  obtain ⟨b₁, b₂, hle, hsure, hcond⟩ :=
-    h Unit Bool Bool () ℕ cexPMF cexK cexE cexM cexM_valid cex_conditioning
-  obtain ⟨m, κ, hown, -, hK⟩ := jointConditioning_elim hcond
-  have hmperm : ∀ n : ℕ, cexQ n ≤ (m.val ()).1.2 false := fun n => hK ⟨n, cexPMF_support n⟩
-  have h2' : (1 : ℚ≥0) ≤ (b₂ ()).1.2 false :=
-    le_trans (one_le_of_cexQ_le hmperm) ((hown ()).2 false)
-  have hsum : (b₁ ()).1.2 false + (b₂ ()).1.2 false ≤ 1 := (hle ()).2 false
-  have hperm : (b₁ ()).1.2 false = 0 := by
-    have hle' : (b₁ ()).1.2 false + (b₂ ()).1.2 false ≤ 0 + (b₂ ()).1.2 false := by
-      simpa using le_trans hsum h2'
-    simpa using (add_le_add_iff_right _).mp hle'
-  have hv1 : valid b₁ := valid_mul (valid_mono hle cexM_valid)
-  exact cex_sure_needs_perm hv1
-    (le_trans (IndexedPSpPm.le_of_mul_left Unit Bool Bool ()) (hle ())) hperm hsure
-
-end SureStrConvexCounterexample
 
 -- ### C-FOR-ALL
 
@@ -3923,31 +3791,6 @@ the image of the resource under `⟦t₁⟧`, but `wp t₂ Q` quantifies over *a
 extending it, while the hypothesis only provides information about the states in the image of
 `⟦t₁⟧`.  Since a hyper-term is an arbitrary state transformation here, nothing relates the two.
 
-open Classical in
-theorem WP_Nest
-  {t₁ t₂ : I → Option (PSpPm Var Val → PSpPm Var Val)}
-  {Q : bProp I Var Val}
-  (h_no_overlap : (dom t₁) ∩ (dom t₂) = ∅) :
-  -- The dot notation between hyper-terms t₁ and t₂, takes its definition from section 2.2 of the LHC (OOPSLA22) paper, https://doi.org/10.1145/3563298 (page 5).
-  let t₁_dot_t₂ : I → Option (PSpPm Var Val → PSpPm Var Val) := (fun i : I =>
-    if h_t₁ : (t₁ i).isSome
-    then
-      if h_t₂ : (t₂ i).isSome
-      then
-        (by
-          exfalso -- This case is unreachable due to `h_no_overlap`. So we first replace the goal with `False`, then show the contradiction. This avoids having to use a "dummy" value here (such as `.none`).
-          unfold dom hyperTermReferences at h_no_overlap
-          have : i ∈ {x | (t₁ x).isSome = true} ∩ {x | (t₂ x).isSome = true} := by
-            simp only [Set.mem_inter_iff, Set.mem_setOf_eq]
-            aesop
-          aesop
-        )
-      else t₁ i
-    else
-      t₂ i
-  )
-  wp t₁ (wp t₂ Q) ⊣⊢ wp (t₁_dot_t₂) Q := by
-    sorry -- TODO: Rule WP-NEST proof (spec not yet reviewed)
 -/
 
 open Classical in
@@ -4007,54 +3850,7 @@ theorem WP_Nest
 
 -- ### WP-CONJ
 
-/- 🤖: The original statement of WP-CONJ is kept below, commented out.  Two changes were
-needed to make it provable in this model; the repaired rule is `WP_Conj`.
-
-* The two postconditions have to be supported on *disjoint* sets of indices.  The witness for
-  the conclusion is built by gluing a witness of `Q₁` and a witness of `Q₂` index by index,
-  and on an index that both postconditions depend on there is no reason for the two witnesses
-  to agree (they are produced independently by the two weakest preconditions).
-* `idx Q` is defined as the intersection of all supporting index sets of `Q`, and nothing in
-  this model guarantees that this intersection is itself a supporting set (irrelevance is not
-  known to be closed under intersections).  The repaired rule therefore takes the supporting
-  sets `J₁`, `J₂` as parameters, together with the irrelevance hypotheses they satisfy; for a
-  `Q` whose `idx Q` *is* supporting, `J := idx Q` recovers the original side conditions.
-
 open Classical in
-theorem WP_Conj
-    (t₁ t₂ : I → Option (PSpPm Var Val → PSpPm Var Val))
-    {Q₁ Q₂ : bProp I Var Val}
-    (h_ts_agree : ∀ i : I, i ∈ dom t₁ ∩ dom t₂ → t₁ i = t₂ i)
-     :
-    -- The plus notation between hyper-terms t₁ and t₂, takes its definition from section 2.2 of the LHC (OOPSLA22) paper, https://doi.org/10.1145/3563298 (page 5).
-    let t₁_plus_t₂ : I → Option (PSpPm Var Val → PSpPm Var Val) := (fun i : I =>
-      match h_t₁ : t₁ i with
-      | .some t₁_i =>
-        match h_t₂ : t₂ i with
-        | .some t₂_i =>
-          if h_eq : t₁_i = t₂_i
-            then t₁_i
-            else (
-              by
-                exfalso -- This case is unreachable due to `h_ts_agree`. So we first replace the goal with `False`, then show the contradiction. This avoids having to use a "dummy" value here (such as `.none`).
-                unfold dom hyperTermReferences at *
-                have := h_ts_agree i
-                aesop
-              )
-        | .none => .some t₁_i
-      |.none =>
-        match t₂ i with
-        | .some t₂_i => .some t₂_i
-        | .none => .none)
-    (idx Q₁) ∩ dom t₂ ⊆ dom t₁ →
-    (idx Q₂) ∩ dom t₁ ⊆ dom t₂ →
-    wp t₁ Q₁ ∧ wp t₂ Q₂ ⊢ wp t₁_plus_t₂ iprop(Q₁ ∧ Q₂) := by
-    sorry -- TODO: Rule WP-CONJ proof
--/
-
-open Classical in
-/-- 🤖: WP-CONJ, repaired: `J₁` and `J₂` are disjoint supporting sets of indices for `Q₁` and
-`Q₂` (see the comment above). -/
 theorem WP_Conj
     (t₁ t₂ : I → Option (PSpPm Var Val → PSpPm Var Val))
     {Q₁ Q₂ : bProp I Var Val}
@@ -4653,45 +4449,6 @@ theorem C_Swap {A B : Type*} {μ₁ : PMF A} {μ₂ : PMF B} (K : (A × B) → b
 
 -- ### SURE-CONVEX
 
--- #### SURE-CONVEX: Helper lemmas
-
-omit [Finite Var] [Countable Val] [DecidableEq Var] [Inhabited Val] in
-/-- 🤖: If an event-complement `{s | ¬ E s}` is null under every kernel in the support of a
-PMF, then it is null under the `bind`. Handles the fact that `{s | ¬ E s}` need not be
-measurable by passing to a countable intersection of measurable null supersets. -/
-private lemma bind_event_null {A : Type*}
-    {ms : MeasurableSpace (Var → Val)}
-    (μ : PMF A) (κ : A → @Measure (Var → Val) ms)
-    (E : (Var → Val) → Prop)
-    (h : ∀ a : μ.support, (κ a) {s | ¬ E s} = 0) :
-    (@Measure.bind A (Var → Val) ⊤ ms (@PMF.toMeasure A ⊤ μ) κ) {s | ¬ E s} = 0 := by
-  -- 🤖: Let $N$ be the intersection of $N_v$ for all $v \in \text{supp}(\mu)$.
-  obtain ⟨N, hN_meas, hN_sub, hN_zero⟩ : ∃ N : Set (Var → Val), MeasurableSet N ∧ {s | ¬E s} ⊆ N ∧ ∀ v : μ.support, (κ v) N = 0 := by
-    revert h;
-    intro h
-    have h_countable_support : Countable μ.support := by
-      exact μ.support_countable.to_subtype;
-    have hN : ∀ v : μ.support, ∃ N_v : Set (Var → Val), MeasurableSet N_v ∧ {s | ¬E s} ⊆ N_v ∧ (κ v) N_v = 0 := by
-      intro v;
-      have := MeasureTheory.exists_measurable_superset_of_null ( h v ) ; aesop;
-    choose N hN_meas hN_sub hN_zero using hN;
-    refine' ⟨ ⋂ v : μ.support, N v, MeasurableSet.iInter hN_meas, _, _ ⟩ <;> simp_all +decide [ Set.subset_def ];
-    exact fun a ha => MeasureTheory.measure_mono_null ( Set.iInter_subset_of_subset a ( Set.iInter_subset _ ha ) ) ( hN_zero a ha );
-  refine MeasureTheory.measure_mono_null hN_sub ?_
-  rw [MeasureTheory.Measure.bind_apply hN_meas measurable_from_top.aemeasurable]
-  rw [MeasureTheory.lintegral_eq_zero_iff (by fun_prop)]
-  letI : MeasurableSpace A := ⊤
-  have hgoal : ∀ᵐ a ∂(@PMF.toMeasure A ⊤ μ), (κ a) N = 0 := by
-    rw [MeasureTheory.ae_iff,
-      PMF.toMeasure_apply_eq_zero_iff _ MeasurableSpace.measurableSet_top,
-      Set.disjoint_left]
-    intro a ha
-    simp only [Set.mem_setOf_eq, not_not]
-    exact hN_zero ⟨a, ha⟩
-  exact hgoal
-
--- #### SURE-CONVEX: Spec & Proof
-
 theorem Sure_Convex {A : Type*}
   {μ : PMF A}
   {i : I} {E : (Var → Val) → Prop}
@@ -4709,77 +4466,6 @@ theorem Sure_Convex {A : Type*}
         (almostSurely_ae ⟨_, jointConditioning_elem_valid m κ v⟩ (h_carrier_all _ ⟨v, rfl⟩)))
     rw [← ValidIndexedPSpPm.mu_apply_eq_PSpace m i, h_bind_all _ ⟨i, rfl⟩]
     exact key
-
--- #### SURE-STR-CONVEX: Spec & Proof
-
-/-- 🤖: SURE-STR-CONVEX, repaired: if every `K v` is permission-absorbing at the index `i`,
-then a sure assertion at `i` can be pulled out of a joint conditioning.
-
-The rule is stated here rather than in the SURE-STR-CONVEX section above because it uses the
-SURE-CONVEX helper `bind_event_null`. -/
-theorem Sure_Str_Convex_of_pabs [DecidableEq I] {A : Type*} {μ : PMF A}
-    {K : A → bProp I Var Val} {i : I} {E : (Var → Val) → Prop}
-    (hK : ∀ v, pabs (K v) (fun e ↦ e.1 = i)) :
-    𝒞⟨μ⟩ v; (K v ∗ ⌈E⟨i⟩⌉) ⊢ ⌈E⟨i⟩⌉ ∗ 𝒞⟨μ⟩ v; K v := by -- TODO: Review AI-changed spec
-  classical
-  intro r _ hcond
-  obtain ⟨_, ⟨m, rfl⟩, h₁⟩ := hcond
-  obtain ⟨_, ⟨κ, rfl⟩, h₂⟩ := h₁
-  obtain ⟨h_own, h_bind, h_carrier⟩ := h₂
-  -- 🤖: Both conjuncts hold of the whole conditioned resource, by upward closure.
-  have hKv : ∀ v : μ.support, (K v).carrier
-      (fun j => ⟨⟨some ⟨⟨m.ms j, κ.kernel j v⟩, κ.isProb j v⟩, m.perm j⟩, κ.isComp j v⟩) := by
-    intro v
-    obtain ⟨b₁, b₂, hle, hK₁, -⟩ := h_carrier _ ⟨v, rfl⟩
-    exact (K v).upper' (le_trans (IndexedPSpPm.le_of_mul_left I Val Var) hle) hK₁
-  have hEv : ∀ v : μ.support, (⌈E⟨i⟩⌉ : bProp I Var Val).carrier
-      (fun j => ⟨⟨some ⟨⟨m.ms j, κ.kernel j v⟩, κ.isProb j v⟩, m.perm j⟩, κ.isComp j v⟩) := by
-    intro v
-    obtain ⟨b₁, b₂, hle, -, hE⟩ := h_carrier _ ⟨v, rfl⟩
-    exact (almostSurely E i).upper' (le_trans (IndexedPSpPm.le_of_mul_right I Val Var) hle) hE
-  -- 🤖: Hence `E` holds almost surely for the mixture of the kernels.
-  have hae : ∀ᵐ s ∂(m.PSpace i).1.μ, E s := by
-    rw [MeasureTheory.ae_iff]
-    have key := bind_event_null μ (κ.kernel i) E
-      (fun v => MeasureTheory.ae_iff.mp
-        (almostSurely_ae ⟨_, jointConditioning_elem_valid m κ v⟩ (hEv v)))
-    rw [← ValidIndexedPSpPm.mu_apply_eq_PSpace m i, h_bind _ ⟨i, rfl⟩]
-    exact key
-  obtain ⟨N, hNsub, hNmeas, hN0⟩ :=
-    @MeasureTheory.exists_measurable_superset_of_null _ (m.PSpace i).1.ms (m.PSpace i).1.μ _
-      (MeasureTheory.ae_iff.mp hae)
-  obtain ⟨n, hn⟩ := exists_invPos_lt (m.perm i)
-  haveI : Fintype Var := Fintype.ofFinite Var
-  obtain ⟨B₁, hle, hB₁⟩ :=
-    exists_shrink_null_split m i hNmeas hN0 n hn Finset.univ Finset.mem_univ
-  set W : IndexedPSpPm I Var Val :=
-    withPermIrr m (Function.update m.perm i (permShrunk (m.perm i) Finset.univ n))
-      (irr_update_permShrunk m i Finset.univ n) with hW
-  have hWle : W ≤ m.val := le_trans (IndexedPSpPm.le_of_mul_right I Val Var) hle
-  have hWvalid : valid W := valid_mono hWle m.property
-  set WV : ValidIndexedPSpPm I Var Val := ⟨W, hWvalid⟩ with hWV
-  -- 🤖: The sure assertion is carried by `B₁`, the conditioning by the shrunk resource `W`.
-  refine ⟨B₁.val, W, le_trans hle h_own, almostSurely_intro B₁ ?_, ?_⟩
-  · filter_upwards [hB₁] with s hs
-    by_contra hE
-    exact hs (hNsub hE)
-  · refine ⟨_, ⟨WV, rfl⟩, _, ⟨⟨fun j a => κ.kernel j a, fun j a => κ.isProb j a, fun j a =>
-      compatiblePerm_mono le_rfl (irr_update_permShrunk m i Finset.univ n j) (κ.isComp j a)⟩,
-      rfl⟩, ?_, ?_, ?_⟩
-    · show WV.val ≤ W
-      exact le_rfl
-    · intro p hp
-      obtain ⟨j, rfl⟩ := hp
-      exact h_bind _ ⟨j, rfl⟩
-    · intro p hp
-      obtain ⟨v, rfl⟩ := hp
-      refine mem_of_components_eq (b := withPermIrr
-        ⟨_, jointConditioning_elem_valid m κ v⟩
-        (Function.update m.perm i (permShrunk (m.perm i) Finset.univ n))
-        (irr_update_permShrunk ⟨_, jointConditioning_elem_valid m κ v⟩ i Finset.univ n))
-        (fun j => rfl) (fun j => rfl) ?_
-      exact pabs_shrink_finset (hK v) (fun _ => rfl) n
-        ⟨_, jointConditioning_elem_valid m κ v⟩ (hKv v) Finset.univ
 
 -- ### DIST-CONVEX
 
@@ -5558,36 +5244,9 @@ private lemma eval_eq_of_agree_on_pvar {A : Type*} (e : (Var → Val) → A) {s 
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hy
   exact h y hy
 
-/- 🤖: The original statement of RL-SURE-MERGE is commented out below: it is not provable as
-stated, because nothing relates the variable `x` to the variable set `X` of the relational
-lifting. If `(i, x) ∉ X`, then the state `s` reconstructed from a tuple `v` in the conclusion
-satisfies `s x = default`, while the hypothesis `⌈(fun s => s x = e s)⟨i⟩⌉` only constrains the
-actual value of `x`, which the lifting does not track. Taking, for instance, `X = ∅`,
-`R = Set.univ` and `e` a constant function with a value different from `default` yields a
-satisfiable left-hand side and an unsatisfiable right-hand side (the conclusion would require
-`∑' t : (∅ : Set (X → Val)), μ t = 1`). The corrected statement `RL_Sure_Merge` below adds the
-missing hypothesis `(i, x) ∈ X`.
-
-open Classical in
-theorem RL_Sure_Merge {X : Set (I × Var)} {R : Set (X → Val)} {e : (Var → Val) → Val}
-  {i : I} {x : Var}
-  :
-  pvar e ⊆ {var : Var | (i, var) ∈ X}
-  → ⌊R⌋ ∗ ⌈(fun s => s x = e s)⟨i⟩⌉ ⊢
-  ⌊R ∩ {v |
-      let s : Var → Val :=
-        fun x' => if h : (i, x') ∈ X then v ⟨(i, x'), h⟩ else default
-      s x = e s
-    }⌋ := by
-      sorry -- TODO: Rule RL-SURE-MERGE proof
--/
-
 -- #### RL-SURE-MERGE: Spec & Proof
 
 open Classical in
-/-- 🤖: Corrected statement of RL-SURE-MERGE: compared with the original rule, the hypothesis
-`(i, x) ∈ X` has been added, without which the reconstructed state does not know the value of
-`x` and the rule is false (see the comment above). -/
 theorem RL_Sure_Merge {X : Set (I × Var)} {R : Set (X → Val)} {e : (Var → Val) → Val}
   {i : I} {x : Var} (hxX : (i, x) ∈ X) -- TODO: Review AI-changed spec (`hxX` added)
   :
