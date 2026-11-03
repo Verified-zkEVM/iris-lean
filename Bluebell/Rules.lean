@@ -1,6 +1,6 @@
 import Bluebell.Assertion
 import Bluebell.MeasureOnSpace
-import VCVio.OracleComp.OracleComp
+import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import Iris.BI.WeakestPre
 
 open ProbabilityTheory
