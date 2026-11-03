@@ -30,18 +30,6 @@ Note on use of generative AI in the `BluebellRules` section:
 variable {I Var Val : Type*} [DecidableEq Var] [Inhabited Val]
 variable [Finite Var] [Countable Val]
 
--- wp (m >>= m') Q = wp m (fun x ↦ wp (m' x) Q)
-
-
--- sample0
--- sample1
-
-
-
--- bProp I Var Val → bProp I Var Val
-instance {α ι : Type} {spec : OracleSpec ι} : Iris.Wp (bProp I Var Val) (OracleComp spec α) α Unit where
-  wp := sorry
-
 /-
 🤖: The product distribution `μ₁ ⊗ μ₂` is the iterated `bind`.
 -/
