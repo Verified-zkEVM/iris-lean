@@ -403,16 +403,7 @@ noncomputable instance assertionBI : Iris.BI (bProp I Var Val) where
     refl := fun _ _ h => h
     trans := fun h1 h2 m hv hφ => h2 m hv (h1 m hv hφ)
   }
-  equiv_iff := by
-    sorry
-    -- intro P Q
-    -- constructor
-    -- · rintro ⟨h₁, h₂⟩
-    --   refine ⟨?_, ?_⟩
-    --   assumption; assumption
-    -- · rintro ⟨h₁, h₂⟩
-    --   refine ⟨?_, ?_⟩
-    --   assumption; assumption
+  equiv_iff := ⟨fun h => ⟨(h 0).1, (h 0).2⟩, fun h _ => ⟨h.1, h.2⟩⟩
   and_ne := {
     ne := by
       intro _ _ _ hx _ _ hy
