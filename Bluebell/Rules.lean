@@ -70,12 +70,12 @@ def pvar {A : Type*} (E : (Var → Val) → A) : Set Var :=
 
 -- For SURE-AND-STAR
 -- 🤖: The `PSpace.compatiblePerm` predicate only constrains a permission's behaviour on its
--- zero-valued (`Irr`) variables, so swapping the value at a single variable for any nonzero
--- value preserves compatibility.
+-- zero-valued (`Irr`) variables, so swapping the value `a` at a single variable for a value `b`
+-- that is zero only if `a` is preserves compatibility.
 omit [Finite Var] [Countable Val] [Inhabited Val] in
-private lemma compatiblePerm_update_update_of_ne_zero [DecidableEq I]
+private lemma compatiblePerm_update_update_of_zero_imp [DecidableEq I]
     {P : PSpace (Var → Val)} {p : I → Permission Var} {v : I × Var}
-    {a b : ℚ≥0} (hb : b ≠ 0) {i : I}
+    {a b : ℚ≥0} (hab : b = 0 → a = 0) {i : I}
     (h : PSpace.compatiblePerm P
           (Function.update p v.1 (Function.update (p v.1) v.2 a) i)) :
     PSpace.compatiblePerm P
@@ -88,41 +88,38 @@ private lemma compatiblePerm_update_update_of_ne_zero [DecidableEq I]
     rw [Function.update_self] at hx ⊢
     by_cases hxv : x = v.2
     · subst hxv
-      rw [Function.update_self] at hx
-      exact absurd hx hb
+      rw [Function.update_self] at hx ⊢
+      exact hab hx
     · rw [Function.update_of_ne hxv] at hx ⊢
       exact hx
   · rw [Function.update_of_ne hi] at hx ⊢
     exact hx
 
 -- For SURE-AND-STAR
+/-- 🤖: Permission-abstract assertions: `P` is invariant under scaling down by `1/n` the permission `q` held on any `(i, x) ∈ X`. -/
 def pabs [DecidableEq I] (P : bProp I Var Val) (X : Set (I × Var)) : Prop :=
   ∀ v ∈ X,
   ∀ ℱ : I → MeasurableSpace (Var → Val),
   ∀ μ : (i : I) → @Measure (Var → Val) (ℱ i),
   ∀ mu_compat : (i : I) → IsProbabilityMeasure (μ i),
   ∀ p : I → Permission Var,
-  ∀ q n : ℕ+,
+  ∀ q : ℚ≥0,
+  ∀ n : ℕ+,
   ∀ p_compat : (i : I) → PSpace.compatiblePerm
       ⟨{ ms := ℱ i, μ := μ i }, mu_compat i⟩
-      (Function.update p v.1 (Function.update (p v.1) v.2 q.1) i),
+      (Function.update p v.1 (Function.update (p v.1) v.2 q) i),
   (fun i ↦
     ⟨⟨.some ⟨⟨ℱ i, μ i⟩, mu_compat i⟩,
-        Function.update p v.1 (Function.update (p v.1) v.2 q.1) i⟩,
+        Function.update p v.1 (Function.update (p v.1) v.2 q) i⟩,
       by simp only [PSp.compatiblePerm]; exact p_compat i⟩) ∈ P →
   (fun i ↦
     ⟨⟨.some ⟨⟨ℱ i, μ i⟩, mu_compat i⟩,
-        Function.update p v.1 (Function.update (p v.1) v.2
-          ⟨mkRat q.1 n.1, Rat.mkRat_nonneg (Int.natCast_nonneg ↑q) ↑n⟩) i⟩,
+        Function.update p v.1 (Function.update (p v.1) v.2 (q / (n : ℚ≥0))) i⟩,
       by
         simp only [PSp.compatiblePerm]
-        refine compatiblePerm_update_update_of_ne_zero ?_ (p_compat i)
+        refine compatiblePerm_update_update_of_zero_imp ?_ (p_compat i)
         intro h
-        have hval : mkRat (q.1 : ℤ) n.1 = (0 : ℚ) := by
-          have h' := congrArg Subtype.val h
-          simpa using h'
-        rw [Rat.mkRat_eq_zero n.2.ne'] at hval
-        exact q.2.ne' (by exact_mod_cast hval)⟩) ∈ P
+        exact (div_eq_zero_iff.mp h).resolve_right (by exact_mod_cast n.ne_zero)⟩) ∈ P
 
 
 -- For C-TRUE
@@ -1936,21 +1933,23 @@ private lemma pabs_shrink_step [DecidableEq I] {P : bProp I Var Val} {X : Set (I
     (hIrr' : ∀ j, Irr (Function.update π i (Function.update (π i) x (invPos n)) j)
       ⊆ Irr (m.perm j)) :
     withPermIrr m (Function.update π i (Function.update (π i) x (invPos n))) hIrr' ∈ P := by
-  have hpi : Function.update π i (Function.update (π i) x (((1 : ℕ+) : ℕ) : ℚ≥0)) = π := by
+  have hinv : (1 : ℚ≥0) / (n : ℚ≥0) = invPos n := by
+    ext; simp [invPos, Rat.mkRat_eq_div]; rfl
+  have hpi : Function.update π i (Function.update (π i) x (1 : ℚ≥0)) = π := by
     funext j
     by_cases hj : j = i
     · subst hj
       rw [Function.update_self]
       funext y
       by_cases hy : y = x
-      · subst hy; rw [Function.update_self, hone]; norm_num
+      · subst hy; rw [Function.update_self, hone]
       · rw [Function.update_of_ne hy]
     · rw [Function.update_of_ne hj]
   have hPS : ∀ j, (m.PSpace j) = (⟨⟨m.ms j, m.μ j⟩, mu_isProb m j⟩ : PSpace (Var → Val)) :=
     fun j => Subtype.ext (PSpace_eq m j)
   have hcompat : ∀ j, PSpace.compatiblePerm
       (⟨⟨m.ms j, m.μ j⟩, mu_isProb m j⟩ : PSpace (Var → Val))
-      (Function.update π i (Function.update (π i) x (((1 : ℕ+) : ℕ) : ℚ≥0)) j) := by
+      (Function.update π i (Function.update (π i) x (1 : ℚ≥0)) j) := by
     intro j
     rw [hpi]
     have h := compatiblePerm_of_irr_subset m j (hIrr j)
@@ -1965,7 +1964,9 @@ private lemma pabs_shrink_step [DecidableEq I] {P : bProp I Var Val} {X : Set (I
   refine mem_of_components_eq (fun j => ?_) (fun j => ?_) key
   · show (m.val j).1.1 = (some ⟨⟨m.ms j, m.μ j⟩, mu_isProb m j⟩ : PSp (Var → Val))
     rw [m.val_psp_eq_some j, hPS j]
-  · rfl
+  · show _ = Function.update π i (Function.update (π i) x ((1 : ℚ≥0) / (n : ℚ≥0))) j
+    rw [hinv]
+    rfl
 
 open Classical in
 /-- 🤖: The permission `p` with the value at every variable of `S` carrying a positive
@@ -2359,7 +2360,7 @@ private lemma cex_pabs : pabs cexP (fun e ↦ e.1 = () ∧ e.2 ∈ pvar cexE) :=
   have hx : v.2 = true := cex_pvar hv.2
   show (1 : ℚ≥0) ≤ _
   have hmem' : (1 : ℚ≥0)
-      ≤ Function.update p v.1 (Function.update (p v.1) v.2 (q.1 : ℚ≥0)) () false := hmem
+      ≤ Function.update p v.1 (Function.update (p v.1) v.2 q) () false := hmem
   rw [hv.1, Function.update_self, hx, Function.update_of_ne (by decide)] at hmem'
   show (1 : ℚ≥0) ≤ Function.update p v.1 (Function.update (p v.1) v.2 _) () false
   rw [hv.1, Function.update_self, hx, Function.update_of_ne (by decide)]
